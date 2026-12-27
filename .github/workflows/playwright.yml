@@ -128,12 +128,13 @@ jobs:
           mkdir -p all-allure-results
           find merged-artifacts -type f -path '*/allure-results/*' -exec cp {} all-allure-results/ \;
 
-      - name: Generate Allure HTML report
-        uses: simple-elf/allure-report-action@v1.9
+      - uses: actions/setup-node@v4
         with:
-          allure_results: all-allure-results
-          allure_report: allure-report
-          keep_reports: 10
+          node-version: 22
+
+      - name: Generate Allure HTML report
+        run: |
+          npx --yes allure-commandline@2.32.2 generate all-allure-results -o allure-report --clean
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
