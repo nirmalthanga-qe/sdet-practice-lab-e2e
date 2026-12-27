@@ -1,0 +1,81 @@
+{
+  "name": "sdet-practice-lab-e2e",
+  "version": "1.0.0",
+  "description": "End-to-end Playwright automation framework for SDET Practice Lab (UI, API, DB, a11y, mobile, Docker, CI/CD, k6)",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "test:api": "playwright test --project=api tests/api",
+    "test:db": "playwright test --project=api tests/db",
+    "test:a11y": "playwright test --project=chromium tests/a11y",
+    "test:mobile": "playwright test --project=mobile-chrome",
+    "test:mobile-safari": "playwright test --project=mobile-safari",
+    "test:desktop": "playwright test --project=chromium",
+    "test:firefox": "playwright test --project=firefox",
+    "test:webkit": "playwright test --project=webkit",
+    "test:safari": "playwright test --project=webkit",
+    "test:cross-browser": "playwright test --project=chromium --project=firefox --project=webkit",
+    "test:parallel": "playwright test --workers=4",
+    "test:visual": "playwright test --project=chromium tests/visual",
+    "test:visual:update": "playwright test --project=chromium tests/visual --update-snapshots",
+    "test:ui": "playwright test --ui",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report",
+    "report:allure": "allure generate allure-results -o allure-report --clean && allure open allure-report",
+    "k6:smoke": "k6 run k6/smoke.js",
+    "k6:load": "k6 run k6/load.js",
+    "k6:stress": "k6 run k6/stress.js",
+    "k6:spike": "k6 run k6/spike.js",
+    "k6:soak": "k6 run k6/soak.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,mts,mjs,js}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
+  },
+  "keywords": [
+    "playwright",
+    "e2e",
+    "typescript",
+    "axe-core",
+    "api-testing",
+    "k6"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "^1.66.1",
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "ajv": "^8.21.0",
+    "allure-playwright": "^3.16.0",
+    "csv-parse": "^7.0.3",
+    "dotenv": "^18.0.10",
+    "eslint": "^10.17.0",
+    "eslint-plugin-playwright": "^2.12.3",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "luxon": "^3.7.2",
+    "pg": "^8.23.1",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}

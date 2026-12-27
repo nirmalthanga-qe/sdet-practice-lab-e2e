@@ -1,0 +1,84 @@
+{
+  "searchCases": [
+    {
+      "query": "Orbit",
+      "expectedCountText": "2 products found",
+      "expectedProduct": "Orbit Mechanical Keyboard"
+    },
+    {
+      "query": "Keyboard",
+      "expectedCountText": "1 product found",
+      "expectedProduct": "Orbit Mechanical Keyboard"
+    },
+    {
+      "query": "NonExistentItemXYZ",
+      "expectedCountText": "0 products found",
+      "expectedProduct": null
+    }
+  ],
+  "pinCases": [
+    {
+      "label": "valid serviceable PIN",
+      "pin": "560001",
+      "expectedMessage": "Estimated delivery: 2–3 business days.",
+      "expectInvalid": false
+    },
+    {
+      "label": "invalid PIN starting with 0",
+      "pin": "000123",
+      "expectedMessage": "Enter a six-digit PIN code starting with 1–9.",
+      "expectInvalid": true
+    },
+    {
+      "label": "valid format but unserviceable PIN",
+      "pin": "999999",
+      "expectedMessage": "Demo delivery is unavailable for this PIN code.",
+      "expectInvalid": false
+    }
+  ],
+  "apiProductCases": [
+    {
+      "id": "keyboard",
+      "expectedStatus": 200,
+      "expectedName": "Orbit Mechanical Keyboard"
+    },
+    {
+      "id": "mouse",
+      "expectedStatus": 200,
+      "expectedName": "Orbit Wireless Mouse"
+    },
+    {
+      "id": "unknown-product-999",
+      "expectedStatus": 404,
+      "expectedErrorCode": "PRODUCT_NOT_FOUND"
+    }
+  ],
+  "apiInvalidQueryCases": [
+    {
+      "query": "?page=0",
+      "expectedStatus": 400,
+      "expectedErrorCode": "INVALID_CATALOGUE_QUERY"
+    },
+    {
+      "query": "?pageSize=999",
+      "expectedStatus": 400,
+      "expectedErrorCode": "INVALID_CATALOGUE_QUERY"
+    },
+    {
+      "query": "?sort=invalid-sort",
+      "expectedStatus": 400,
+      "expectedErrorCode": "INVALID_CATALOGUE_QUERY"
+    },
+    {
+      "query": "?inStock=maybe",
+      "expectedStatus": 400,
+      "expectedErrorCode": "INVALID_CATALOGUE_QUERY"
+    }
+  ],
+  "protectedApiEndpoints": [
+    "/api/auth/me",
+    "/api/orders",
+    "/api/cart",
+    "/api/wishlist"
+  ]
+}

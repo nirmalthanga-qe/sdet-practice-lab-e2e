@@ -1,0 +1,159 @@
+name: Playwright E2E CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 2 * * *' # Nightly regression at 02:00 UTC
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Target BASE_URL'
+        required: false
+        default: 'https://sdetpracticehub.nirmal-thanga.com/'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+env:
+  BASE_URL: ${{ github.event.inputs.base_url || 'https://sdetpracticehub.nirmal-thanga.com/' }}
+
+jobs:
+  quality-and-api:
+    name: Lint, Typecheck & API Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Prettier format check
+        run: npm run format:check
+
+      - name: Run API tests
+        run: npm run test:api
+
+      - name: Upload API artifacts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-api
+          path: |
+            allure-results/
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  e2e-sharded:
+    name: E2E (${{ matrix.project }} shard ${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+        include:
+          - project: chromium
+            browser: chromium
+          - project: firefox
+            browser: firefox
+          - project: webkit
+            browser: webkit
+          - project: mobile-chrome
+            browser: chromium
+          - project: mobile-safari
+            browser: webkit
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser (${{ matrix.browser }})
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run Playwright tests (${{ matrix.project }} shard ${{ matrix.shard }}/2)
+        run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2 --workers=4
+
+      - name: Upload Allure & Playwright artifacts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ matrix.project }}-${{ matrix.shard }}
+          path: |
+            allure-results/
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  publish-allure-pages:
+    name: Publish Allure Report to GitHub Pages
+    needs: [quality-and-api, e2e-sharded]
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download all Allure result artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          path: merged-artifacts
+
+      - name: Merge Allure results
+        run: |
+          mkdir -p all-allure-results
+          find merged-artifacts -type f -path '*/allure-results/*' -exec cp {} all-allure-results/ \;
+
+      - name: Generate Allure HTML report
+        uses: simple-elf/allure-report-action@v1.9
+        with:
+          allure_results: all-allure-results
+          allure_report: allure-report
+          keep_reports: 10
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  notify-slack-on-failure:
+    name: Slack Failure Alert
+    needs: [quality-and-api, e2e-sharded]
+    if: ${{ failure() && secrets.SLACK_WEBHOOK_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Slack alert
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          curl -sS -X POST -H 'Content-type: application/json' \
+            --data "{\"text\":\"Playwright CI failed on *${{ github.repository }}* (${{ github.ref_name }}). View run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
+            "$SLACK_WEBHOOK_URL"
